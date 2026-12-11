@@ -37,6 +37,10 @@ func (c *Config) SetUser(username string) error {
 	return write(*c)
 }
 
+func (c *Config) GetName() string {
+	return c.CurrentUserName
+}
+
 func getConfigFilePath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {

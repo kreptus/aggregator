@@ -5,7 +5,7 @@ import (
 	"log"
 	"os"
 	"database/sql"
-	"internal/database"
+	"gator/internal/database"
 )
  // underscore tells Go we are importing it for its side effects
 import _ "github.com/lib/pq"
@@ -40,6 +40,12 @@ func main() {
 	}
 	
 	cmds.register("login", handlerLogin)
+	cmds.register("register", handlerRegister)
+	cmds.register("reset", handlerReset)
+	cmds.register("users", handlerUsers)
+	cmds.register("agg", handlerAgg)
+	cmds.register("addfeed", handlerAddfeed)
+	cmds.register("feeds", handlerFeeds)
 
 	if len(os.Args) < 2 {
 		log.Fatal("Usage: <command> [args...]")
