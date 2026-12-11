@@ -4,20 +4,35 @@ import (
 	"gator/internal/config"
 	"log"
 	"os"
+	"database/sql"
+	"internal/database"
 )
+ // underscore tells Go we are importing it for its side effects
+import _ "github.com/lib/pq"
 
 type state struct {
 	cfg *config.Config
+	db *database.Queries
 }
 
 func main() {
+
 	cfg, err := config.Read()
 	if err != nil {
 		log.Fatalf("error reading config: %v", err)
 	}
 
+	db, err := sql.Open("postgres", cfg.DbUrl)
+	if err != nil {
+		log.Fatalf("error reading database URL from config: %v", err)
+	}
+	defer db.Close()
+
+	dbQueries := database.New(db)
+
 	programState := &state{
 		cfg: &cfg,
+		db: dbQueries,
 	}
 	
 	cmds := commands{

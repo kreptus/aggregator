@@ -19,3 +19,10 @@ func handlerLogin(s *state, cmd command) error {
 	fmt.Printf("user has been set\n")
 	return nil
 }
+
+func handlerRegister(s *state, cmd command) error {
+	if len(cmd.Args) != 1 {
+		return errors.New("expected one argument, the username")
+	}
+
+}
