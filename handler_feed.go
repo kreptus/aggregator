@@ -5,6 +5,8 @@ import (
 	"gator/internal/database"
 	"fmt"
 	"context"
+	"time"
+	"github.com/google/uuid"
 )
 
 
@@ -37,6 +39,17 @@ func handlerAddfeed(s *state, cmd command) error {
 	if err != nil {
 		return err
 	}
+	currentTime := time.Now()
+	_, err = s.db.CreateFeedFollow(context.Background(), database.CreateFeedFollowParams{
+		ID: uuid.New(),
+		CreatedAt: currentTime,
+		UpdatedAt: currentTime,
+		UserID: user.ID,
+		FeedID: feed.ID,
+	}) 
+	if err != nil {
+		return err 
+	}
 
 	fmt.Println("Feed:")
 	fmt.Printf("%+v\n", feed)
@@ -58,3 +71,59 @@ func handlerFeeds(s *state, _ command) error {
 	}
 	return nil
 }
+
+func handlerFollow(s *state, cmd command) error {
+	if len(cmd.Args) < 1 {
+		return fmt.Errorf("requires one argument")
+	}
+	
+	feed, err := s.db.GetFeed(context.Background(), cmd.Args[0])
+	if err != nil {
+		return err
+	}
+	user, err := s.db.GetUser(context.Background(), s.cfg.GetName())
+	if err != nil {
+		return err
+	}
+
+	currentTime := time.Now()
+	feedFollowParams := database.CreateFeedFollowParams {
+		ID: uuid.New(),
+		CreatedAt: currentTime,
+		UpdatedAt: currentTime,
+		UserID: user.ID,
+		FeedID: feed.ID,
+	}
+	feedFollow, err := s.db.CreateFeedFollow(context.Background(), feedFollowParams)
+	if err != nil {
+		return fmt.Errorf("couldnt create a feed follow: %v", err)
+	}
+	
+	fmt.Println("feed followed successfully:")
+	fmt.Printf("* Feed: %s\n", feedFollow.FeedName)
+	fmt.Printf("* User: %s\n", feedFollow.UserName)
+
+	return nil
+}
+
+func handlerFollowing(s *state, _ command) error {
+	feedFollows, err := s.db.GetFeedFollowsForUser(context.Background(), s.cfg.GetName())
+	if err != nil {
+		return err
+	}
+	fmt.Printf("feeds:\n")
+	for _, feedFollow := range feedFollows {
+		fmt.Printf("  * %s\n", feedFollow.FeedName)
+	}
+	return nil
+}
+
+
+
+
+
+
+
+
+
+

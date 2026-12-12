@@ -14,7 +14,7 @@ import (
 const createFeed = `-- name: CreateFeed :one
 INSERT INTO feeds (name, url, user_id)
 VALUES ($1, $2, $3)
-RETURNING name, url, user_id
+RETURNING name, url, user_id, id
 `
 
 type CreateFeedParams struct {
@@ -26,12 +26,35 @@ type CreateFeedParams struct {
 func (q *Queries) CreateFeed(ctx context.Context, arg CreateFeedParams) (Feed, error) {
 	row := q.db.QueryRowContext(ctx, createFeed, arg.Name, arg.Url, arg.UserID)
 	var i Feed
-	err := row.Scan(&i.Name, &i.Url, &i.UserID)
+	err := row.Scan(
+		&i.Name,
+		&i.Url,
+		&i.UserID,
+		&i.ID,
+	)
+	return i, err
+}
+
+const getFeed = `-- name: GetFeed :one
+SELECT name, url, user_id, id
+FROM feeds
+WHERE feeds.url = $1
+`
+
+func (q *Queries) GetFeed(ctx context.Context, url string) (Feed, error) {
+	row := q.db.QueryRowContext(ctx, getFeed, url)
+	var i Feed
+	err := row.Scan(
+		&i.Name,
+		&i.Url,
+		&i.UserID,
+		&i.ID,
+	)
 	return i, err
 }
 
 const getFeeds = `-- name: GetFeeds :many
-SELECT name, url, user_id
+SELECT name, url, user_id, id
 FROM feeds
 `
 
@@ -44,7 +67,12 @@ func (q *Queries) GetFeeds(ctx context.Context) ([]Feed, error) {
 	var items []Feed
 	for rows.Next() {
 		var i Feed
-		if err := rows.Scan(&i.Name, &i.Url, &i.UserID); err != nil {
+		if err := rows.Scan(
+			&i.Name,
+			&i.Url,
+			&i.UserID,
+			&i.ID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
