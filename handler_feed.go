@@ -1,7 +1,6 @@
 package main
 
 import (
-	"gator/internal/rss"
 	"gator/internal/database"
 	"fmt"
 	"context"
@@ -10,21 +9,18 @@ import (
 )
 
 
-func handlerAgg(s *state, cmd command) error {
-	rssFeed, err := rss.FetchFeed(context.Background(), "https://www.wagslane.dev/index.xml")
-	if err != nil {
-		return err
-	}
-	fmt.Printf("%+v\n", *rssFeed)
-	return nil
-}
+
 
 func handlerAddfeed(s *state, cmd command, user database.User) error {
 	if len(cmd.Args) < 2 {
 		return fmt.Errorf("takes two arguments; name, url")
 	}
 
+	currentTime := time.Now()
 	feedParams := database.CreateFeedParams{
+		ID: uuid.New(),
+		CreatedAt: currentTime,
+		UpdatedAt: currentTime,
 		Name: cmd.Args[0],
 		Url: cmd.Args[1],
 		UserID: user.ID,
@@ -34,7 +30,6 @@ func handlerAddfeed(s *state, cmd command, user database.User) error {
 	if err != nil {
 		return err
 	}
-	currentTime := time.Now()
 	_, err = s.db.CreateFeedFollow(context.Background(), database.CreateFeedFollowParams{
 		ID: uuid.New(),
 		CreatedAt: currentTime,
