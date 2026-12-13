@@ -6,6 +6,7 @@ import (
 	"os"
 	"database/sql"
 	"gator/internal/database"
+	"context"
 )
  // underscore tells Go we are importing it for its side effects
 import _ "github.com/lib/pq"
@@ -14,6 +15,17 @@ type state struct {
 	cfg *config.Config
 	db *database.Queries
 }
+
+func middlewareLoggedIn(handler func(*state, command, database.User) error) func(*state, command) error {
+	return func (s *state, cmd command) error {
+		user, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
+		if err != nil {
+			return err 
+		}
+		return handler(s, cmd, user)
+	}
+}
+
 
 func main() {
 
@@ -44,10 +56,11 @@ func main() {
 	cmds.register("reset", handlerReset)
 	cmds.register("users", handlerUsers)
 	cmds.register("agg", handlerAgg)
-	cmds.register("addfeed", handlerAddfeed)
+	cmds.register("addfeed", middlewareLoggedIn(handlerAddfeed))
 	cmds.register("feeds", handlerFeeds)
-	cmds.register("follow", handlerFollow)
-	cmds.register("following", handlerFollowing)
+	cmds.register("follow", middlewareLoggedIn(handlerFollow))
+	cmds.register("following", middlewareLoggedIn(handlerFollowing))
+	cmds.register("unfollow", middlewareLoggedIn(handlerUnfollow))
 
 	if len(os.Args) < 2 {
 		log.Fatal("Usage: <command> [args...]")

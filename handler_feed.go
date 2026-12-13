@@ -19,14 +19,9 @@ func handlerAgg(s *state, cmd command) error {
 	return nil
 }
 
-func handlerAddfeed(s *state, cmd command) error {
+func handlerAddfeed(s *state, cmd command, user database.User) error {
 	if len(cmd.Args) < 2 {
 		return fmt.Errorf("takes two arguments; name, url")
-	}
-
-	user, err := s.db.GetUser(context.Background(), s.cfg.CurrentUserName)
-	if err != nil {
-		return err 
 	}
 
 	feedParams := database.CreateFeedParams{
@@ -72,16 +67,12 @@ func handlerFeeds(s *state, _ command) error {
 	return nil
 }
 
-func handlerFollow(s *state, cmd command) error {
+func handlerFollow(s *state, cmd command, user database.User) error {
 	if len(cmd.Args) < 1 {
 		return fmt.Errorf("requires one argument")
 	}
 	
 	feed, err := s.db.GetFeed(context.Background(), cmd.Args[0])
-	if err != nil {
-		return err
-	}
-	user, err := s.db.GetUser(context.Background(), s.cfg.GetName())
 	if err != nil {
 		return err
 	}
@@ -106,8 +97,8 @@ func handlerFollow(s *state, cmd command) error {
 	return nil
 }
 
-func handlerFollowing(s *state, _ command) error {
-	feedFollows, err := s.db.GetFeedFollowsForUser(context.Background(), s.cfg.GetName())
+func handlerFollowing(s *state, _ command, user database.User) error {
+	feedFollows, err := s.db.GetFeedFollowsForUser(context.Background(), user.ID)
 	if err != nil {
 		return err
 	}
@@ -118,7 +109,22 @@ func handlerFollowing(s *state, _ command) error {
 	return nil
 }
 
+func handlerUnfollow(s *state, cmd command, user database.User) error {
+	if len(cmd.Args) < 1 {
+		return fmt.Errorf("requires one argument")
+	}
 
+	feed, err := s.db.GetFeed(context.Background(), cmd.Args[0])
+	if err != nil {
+		return err
+	}
+
+	if err := s.db.DeleteFeedFollow(context.Background(), database.DeleteFeedFollowParams{UserID: user.ID, FeedID: feed.ID}); err != nil {
+		return err
+	}
+	fmt.Printf("removed feed from %s\n", user.Name)
+	return nil
+}
 
 
 
